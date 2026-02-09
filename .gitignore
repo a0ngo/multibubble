@@ -1,0 +1,36 @@
+# Binaries
+/simple
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Build output
+/bin/
+/dist/
+
+# Log files
+*.log
+*-debug.log
+*.log.*
+
+# Test and coverage
+*.test
+/coverage.out
+/coverage.html
+
+# Go workspace
+go.work
+go.work.sum
+
+# IDE and OS
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Vendor (if used)
+/vendor/
