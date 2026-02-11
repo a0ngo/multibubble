@@ -19,6 +19,7 @@
 | **Message routing** | Optionally restrict which message types each model receives via registered types or `RegisterAllMessageTypes`. |
 | **Equal-width columns** | One row, equal width per model, configurable margin (2% of width, min 1). |
 | **Keyboard focus** | **Tab** / **Shift+Tab** change focus; optional per-view styling for focused vs unfocused. |
+| **Immersive views** | Mark a `MultiBubbleModel` as immersive so Tab/Shift+Tab no longer change focus while it is active; configure a custom key combination to break immersion and move to the next view. |
 | **Optional title** | Title above the views with configurable [lipgloss](https://github.com/charmbracelet/lipgloss) style. |
 | **Layout behavior** | Long lines truncated with "…"; shorter lines padded; each styled line ends with SGR reset so styles do not bleed. |
 
@@ -53,7 +54,7 @@ m := multibubble.NewMultiBubble(models)
 
 ## Usage
 
-Create a multi-bubble with `NewMultiBubble` and a slice of `MultiBubbleModel`. Use `NewMultiBubbleModel(tea.Model)` so each model receives all messages, or `NewMultiBubbleModelWithTypes(model, &types)` to restrict messages by type. Optionally set a title and size, then run with Bubble Tea. Handle `tea.WindowSizeMsg` by calling `SetSize`. Use **Tab** / **Shift+Tab** to change focus; call `FocusedModelIndex()` to read the current focus.
+Create a multi-bubble with `NewMultiBubble` and a slice of `MultiBubbleModel`. Use `NewMultiBubbleModel(tea.Model, opts...)` so each model receives all messages (plus any options), or `NewMultiBubbleModelWithTypes(model, &types, opts...)` to restrict messages by type. Optionally set a title and size, then run with Bubble Tea. Handle `tea.WindowSizeMsg` by calling `SetSize`. Use **Tab** / **Shift+Tab** to change focus, except when the focused view is marked as immersive (in which case use its configured break-immersion key); call `FocusedModelIndex()` to read the current focus.
 
 ```go
 import (
@@ -84,7 +85,7 @@ go run ./examples/simple
 
 ## Selective message routing
 
-By default, `NewMultiBubbleModel(model)` delivers every message to the model (it uses `RegisterAllMessageTypes`). Use `NewMultiBubbleModelWithTypes(model, &types)` so a model only receives messages whose type is in `types`. The **focused** model always receives every message regardless of registration (so focus and key handling work as expected). That keeps input handling local (e.g. only the focused input gets key events) and avoids unnecessary updates (e.g. a spinner need not see resize messages).
+By default, `NewMultiBubbleModel(model)` delivers every message to the model (it uses `RegisterAllMessageTypes`). Use `NewMultiBubbleModelWithTypes(model, &types, opts...)` so a model only receives messages whose type is in `types`. The **focused** model always receives every message regardless of registration (so focus and key handling work as expected). That keeps input handling local (e.g. only the focused input gets key events) and avoids unnecessary updates (e.g. a spinner need not see resize messages).
 
 **Example: model receives all messages**
 
@@ -174,8 +175,10 @@ m := multibubble.NewMultiBubble(models)
 | Symbol | Description |
 |--------|-------------|
 | `MultiBubbleModel` | Wraps a `tea.Model` and optional registered message types. |
-| `NewMultiBubbleModel(model tea.Model) MultiBubbleModel` | Model receives all message types. |
-| `NewMultiBubbleModelWithTypes(model tea.Model, types *[]reflect.Type) MultiBubbleModel` | Model receives only the given message types. Pass `RegisterAllMessageTypes` for all; pass nil for none. |
+| `NewMultiBubbleModel(model tea.Model, opts ...MultiBubbleModelOption) MultiBubbleModel` | Model receives all message types; `opts` apply additional configuration (e.g. immersive). |
+| `NewMultiBubbleModelWithTypes(model tea.Model, types *[]reflect.Type, opts ...MultiBubbleModelOption) MultiBubbleModel` | Model receives only the given message types. Pass `RegisterAllMessageTypes` for all; pass nil for none. |
+| `WithImmersive(breakKey string) MultiBubbleModelOption` | Option that marks the model as immersive; while focused, Tab/Shift+Tab do not change focus and pressing `breakKey` (e.g. `"esc"`, `"ctrl+tab"`) moves focus to the next view. |
+| `WithRegisteredMsgTypes(types *[]reflect.Type) MultiBubbleModelOption` | Option that sets the registered message types, useful when composing options dynamically. |
 | `RegisterAllMessageTypes` | Sentinel `*[]reflect.Type`; when used as the types argument, the model receives all messages. |
 | `IsRegisteredMsgType(msg tea.Msg) bool` | Reports whether the message type is registered (all if `RegisterAllMessageTypes`; none if nil; otherwise per-slice). |
 

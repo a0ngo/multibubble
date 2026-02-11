@@ -80,3 +80,49 @@ func TestFocusChange_SingleModel(t *testing.T) {
 		t.Errorf("single model: focus should stay 0, got %d", mm.FocusedModelIndex())
 	}
 }
+
+func TestImmersive_DisablesTabFocusChange(t *testing.T) {
+	models := []MultiBubbleModel{
+		NewMultiBubbleModel(stubModel{view: "Immersive"}, WithImmersive("esc")),
+		NewMultiBubbleModel(stubModel{view: "Other"}),
+	}
+	m := NewMultiBubble(models)
+	_ = m.Init()
+
+	if m.FocusedModelIndex() != 0 {
+		t.Fatalf("after Init expected focus 0, got %d", m.FocusedModelIndex())
+	}
+
+	tab := tea.KeyMsg{Type: tea.KeyTab}
+	model, _ := m.Update(tab)
+	mm, ok := model.(*MultiBubble)
+	if !ok {
+		t.Fatalf("Update returned %T, want *MultiBubble", model)
+	}
+	if mm.FocusedModelIndex() != 0 {
+		t.Errorf("immersive view: focus should stay 0 after Tab, got %d", mm.FocusedModelIndex())
+	}
+}
+
+func TestImmersive_BreakKeyAdvancesFocus(t *testing.T) {
+	models := []MultiBubbleModel{
+		NewMultiBubbleModel(stubModel{view: "Immersive"}, WithImmersive("esc")),
+		NewMultiBubbleModel(stubModel{view: "Other"}),
+	}
+	m := NewMultiBubble(models)
+	_ = m.Init()
+
+	if m.FocusedModelIndex() != 0 {
+		t.Fatalf("after Init expected focus 0, got %d", m.FocusedModelIndex())
+	}
+
+	esc := tea.KeyMsg{Type: tea.KeyEsc}
+	model, _ := m.Update(esc)
+	mm, ok := model.(*MultiBubble)
+	if !ok {
+		t.Fatalf("Update returned %T, want *MultiBubble", model)
+	}
+	if mm.FocusedModelIndex() != 1 {
+		t.Errorf("after break immersion key expected focus 1, got %d", mm.FocusedModelIndex())
+	}
+}

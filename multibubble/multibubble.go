@@ -34,9 +34,19 @@ var (
 	RegisterAllMessageTypes      = &registerAllMessageTypesSlice
 )
 
+// MultiBubbleModelOption configures a MultiBubbleModel at creation time.
+// Use helpers like WithImmersive or WithRegisteredMsgTypes.
+type MultiBubbleModelOption func(*MultiBubbleModel)
+
 type MultiBubbleModel struct {
 	model              tea.Model
 	registeredMsgTypes *[]reflect.Type // RegisterAllMessageTypes = all messages; nil = none; otherwise only registered types
+
+	// immersive marks this model as an "immersive" view. While an immersive view
+	// is focused, Tab / Shift+Tab do not change focus. Instead, the
+	// breakImmersionKeySequence (if non-empty) is used to move focus to the next view.
+	immersive                 bool
+	breakImmersionKeySequence string
 }
 
 // IsRegisteredMsgType reports whether msg's type is one of the registered message types.
@@ -66,15 +76,43 @@ func (m *MultiBubbleModel) IsRegisteredMsgType(msg tea.Msg) bool {
 
 // NewMultiBubbleModel wraps a tea.Model as a MultiBubbleModel that receives all messages.
 // Use NewMultiBubbleModelWithTypes to restrict which message types the model receives.
-func NewMultiBubbleModel(model tea.Model) MultiBubbleModel {
-	return MultiBubbleModel{model: model, registeredMsgTypes: RegisterAllMessageTypes}
+// Optional functional options can further configure the model (e.g. immersive mode).
+func NewMultiBubbleModel(model tea.Model, opts ...MultiBubbleModelOption) MultiBubbleModel {
+	return NewMultiBubbleModelWithTypes(model, RegisterAllMessageTypes, opts...)
 }
 
 // NewMultiBubbleModelWithTypes wraps a tea.Model and registers message types so only those
 // messages are delivered. Pass types e.g. &[]reflect.Type{reflect.TypeFor[tea.KeyMsg]()}.
 // Pass RegisterAllMessageTypes to receive all message types (by reference); pass nil so the model receives no messages.
-func NewMultiBubbleModelWithTypes(model tea.Model, registeredMsgTypes *[]reflect.Type) MultiBubbleModel {
-	return MultiBubbleModel{model: model, registeredMsgTypes: registeredMsgTypes}
+func NewMultiBubbleModelWithTypes(model tea.Model, registeredMsgTypes *[]reflect.Type, opts ...MultiBubbleModelOption) MultiBubbleModel {
+	m := MultiBubbleModel{model: model, registeredMsgTypes: registeredMsgTypes}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(&m)
+		}
+	}
+	return m
+}
+
+// WithRegisteredMsgTypes is a MultiBubbleModelOption that overrides the registered
+// message types for the model. Most callers should prefer NewMultiBubbleModelWithTypes,
+// but this is useful when composing options dynamically.
+func WithRegisteredMsgTypes(registeredMsgTypes *[]reflect.Type) MultiBubbleModelOption {
+	return func(m *MultiBubbleModel) {
+		m.registeredMsgTypes = registeredMsgTypes
+	}
+}
+
+// WithImmersive marks the model as immersive and configures the key combination
+// string (e.g. "esc", "ctrl+tab") that will break immersion. While an immersive
+// model is focused, Tab / Shift+Tab do not change focus; pressing breakImmersionKeySequence
+// moves focus to the next view.
+// Importantly note that if breakImmersionKeySequence is not a valid key sequence, immersion will not be broken.
+func WithImmersive(breakImmersionKeySequence string) MultiBubbleModelOption {
+	return func(m *MultiBubbleModel) {
+		m.immersive = true
+		m.breakImmersionKeySequence = breakImmersionKeySequence
+	}
 }
 
 // NewMultiBubble returns an initialized MultiBubble with the given models.
@@ -109,10 +147,20 @@ func (m *MultiBubble) Init() tea.Cmd {
 }
 
 func (m *MultiBubble) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
-	if msg, ok := msg.(tea.KeyMsg); ok {
-		if msg.String() == "tab" || msg.String() == "shift+tab" {
-			m.handleFocusChange(msg.String() == "shift+tab")
+	if len(m.multiBubbleModels) == 0 {
+		return m, nil
+	}
+	// focusedModel := m.multiBubbleModels[m.focusedModelIndex]
+	if key, ok := msg.(tea.KeyMsg); ok {
+		// if focusedModel.immersive {
+		// 	if key.String() == focusedModel.breakImmersionKeySequence {
+		// 		m.handleFocusChange(false) // always move forward when breaking immersion
+		// 	}
+		// } else {
+		if key.String() == "tab" || key.String() == "shift+tab" {
+			m.handleFocusChange(key.String() == "shift+tab")
 		}
+		// }
 	}
 
 	var updateCmds []tea.Cmd

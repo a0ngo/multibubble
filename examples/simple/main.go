@@ -106,7 +106,7 @@ func (m inputModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 }
 
 func (m inputModel) View() string {
-	return "Interactive input:\n\n" + m.textinput.View() + "\n\n(Tab to move focus)"
+	return "Interactive input:\n\n" + m.textinput.View() + "\n\n(Esc to move focus)"
 }
 
 // rootModel wraps MultiBubble, forwards tea.WindowSizeMsg to SetSize, and sends focusMsg on Tab/Shift+Tab.
@@ -144,7 +144,13 @@ func main() {
 	models := []multibubble.MultiBubbleModel{
 		multibubble.NewMultiBubbleModel(newSpinnerModel()),
 		multibubble.NewMultiBubbleModel(focusAwareModel{index: focusAwareIndex}),
-		multibubble.NewMultiBubbleModelWithTypes(newInputModel(), &inputMsgTypes),
+		// Mark the input panel as immersive: Tab/Shift+Tab no longer change focus
+		// while it is focused; press Esc to move focus to the next view.
+		multibubble.NewMultiBubbleModelWithTypes(
+			newInputModel(),
+			&inputMsgTypes,
+			multibubble.WithImmersive("esc"),
+		),
 	}
 	mm := multibubble.NewMultiBubble(models)
 	mm.SetTitle("multibubble — spinner | focus-aware text | interactive input")
