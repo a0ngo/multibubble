@@ -11,7 +11,7 @@ import (
 	"os"
 	"reflect"
 
-	"github.com/a0ngo/multibubble/multibubble"
+	"github.com/a0ngo/multibubble"
 	"github.com/charmbracelet/bubbles/spinner"
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"

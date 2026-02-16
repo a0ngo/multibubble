@@ -40,7 +40,7 @@ go get github.com/a0ngo/multibubble
 Import the package (the component lives under the module path):
 
 ```go
-import multibubble "github.com/a0ngo/multibubble/multibubble"
+import "github.com/a0ngo/multibubble"
 
 models := []multibubble.MultiBubbleModel{
     multibubble.NewMultiBubbleModel(myModel1),
@@ -58,7 +58,7 @@ Create a multi-bubble with `NewMultiBubble` and a slice of `MultiBubbleModel`. U
 ```go
 import (
     tea "github.com/charmbracelet/bubbletea"
-    multibubble "github.com/a0ngo/multibubble/multibubble"
+    "github.com/a0ngo/multibubble"
 )
 
 models := []multibubble.MultiBubbleModel{
